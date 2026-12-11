@@ -1,0 +1,16 @@
+{
+  "name": "Galapitiyagama Sanasa Discount Card System",
+  "short_name": "Sanasa Cards",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#081833",
+  "theme_color": "#081833",
+  "icons": [
+    {
+      "src": "assets/app-icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
