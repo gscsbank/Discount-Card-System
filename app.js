@@ -313,7 +313,8 @@
     check: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>',
     card: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>',
     ban: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/></svg>',
-    undo: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>'
+    undo: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>',
+    edit: '<svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>'
   };
 
   // =========================================================
@@ -906,6 +907,11 @@
               : ''
           }
           ${
+            card.status !== 'available'
+              ? `<button class="btn btn-secondary" onclick="openEditCardModal('${escapeHtml(card.id)}')">${ICONS.edit} Edit Details</button>`
+              : ''
+          }
+          ${
             card.status !== 'void'
               ? `<button class="btn btn-danger" onclick="updateCardStatus('${escapeHtml(card.id)}', 'void')">${ICONS.ban} Mark Void</button>`
               : `<button class="btn btn-secondary" onclick="updateCardStatus('${escapeHtml(card.id)}', 'issued')">${ICONS.undo} Restore to Issued</button>`
@@ -982,7 +988,14 @@
         <td>${escapeHtml(c.phone || '—')}</td>
         <td>${c.issuedAt ? new Date(c.issuedAt).toLocaleDateString() : '—'}</td>
         <td>
-          <button class="btn btn-sm btn-secondary" onclick="quickVerify('${escapeHtml(c.id)}')">View</button>
+          <div class="table-actions">
+            <button class="btn btn-sm btn-secondary" onclick="quickVerify('${escapeHtml(c.id)}')">View</button>
+            ${
+              c.status !== 'available'
+                ? `<button class="btn btn-sm btn-primary" onclick="openEditCardModal('${escapeHtml(c.id)}')">Edit</button>`
+                : ''
+            }
+          </div>
         </td>
       </tr>`
       )
@@ -1068,6 +1081,75 @@
     document.getElementById('verify-card-input').value = id;
     verifyCardById(id);
   };
+
+  window.openEditCardModal = function (id) {
+    const card = state.cards.find((c) => c.id === id);
+    if (!card) return;
+
+    document.getElementById('edit-card-id').value = card.id;
+    document.getElementById('edit-card-id-label').textContent = card.id;
+
+    const statusBadge = document.getElementById('edit-card-status-badge');
+    statusBadge.className = `badge badge-${card.status}`;
+    statusBadge.textContent = card.status;
+
+    document.getElementById('edit-holder-name').value = card.holderName || '';
+    document.getElementById('edit-holder-type').value = card.holderType || 'Member';
+    document.getElementById('edit-holder-account').value = card.accountNo || '';
+    document.getElementById('edit-holder-phone').value = card.phone || '';
+    document.getElementById('edit-holder-nic').value = card.nic || '';
+    document.getElementById('edit-holder-notes').value = card.notes || '';
+
+    document.getElementById('edit-card-modal').classList.remove('hidden');
+    setTimeout(() => document.getElementById('edit-holder-name').focus(), 20);
+  };
+
+  window.closeEditCardModal = function () {
+    document.getElementById('edit-card-modal').classList.add('hidden');
+  };
+
+  window.saveCardEdit = function (e) {
+    e.preventDefault();
+    const id = document.getElementById('edit-card-id').value;
+    const card = state.cards.find((c) => c.id === id);
+    if (!card) return;
+
+    const holderName = document.getElementById('edit-holder-name').value.trim();
+    if (!holderName) {
+      showToast('Holder name cannot be empty.');
+      return;
+    }
+
+    card.holderName = holderName;
+    card.holderType = document.getElementById('edit-holder-type').value;
+    card.accountNo = document.getElementById('edit-holder-account').value.trim();
+    card.phone = document.getElementById('edit-holder-phone').value.trim();
+    card.nic = document.getElementById('edit-holder-nic').value.trim();
+    card.notes = document.getElementById('edit-holder-notes').value.trim();
+    card.updatedAt = new Date().toISOString();
+
+    saveState();
+    pushCardsToCloud([card]);
+    closeEditCardModal();
+    renderRegistry();
+    renderDashboard();
+
+    const scanTabActive = document.getElementById('tab-scan').classList.contains('active');
+    if (scanTabActive) {
+      verifyCardById(card.id, true);
+    }
+
+    showToast(`Updated details for ${card.id} (${card.holderName}).`);
+  };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      const modal = document.getElementById('edit-card-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        closeEditCardModal();
+      }
+    }
+  });
 
   window.exportCSV = function () {
     if (state.cards.length === 0) {
