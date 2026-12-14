@@ -245,7 +245,7 @@
       settings: {
         orgName: 'Galapitiyagama Sanasa Samithiya',
         cardTitle: 'New Year Discount Card',
-        expiryDate: '2026-01-31'
+        expiryDate: '2027-01-31'
       },
       nextSeq: 401,
       cards: createDefault400Cards()
@@ -258,8 +258,12 @@
       if (!raw) return defaultState();
       const parsed = JSON.parse(raw);
       const cards = Array.isArray(parsed.cards) && parsed.cards.length > 0 ? parsed.cards : createDefault400Cards();
+      const settings = { ...defaultState().settings, ...(parsed.settings || {}) };
+      if (settings.expiryDate === '2026-01-31') {
+        settings.expiryDate = '2027-01-31';
+      }
       return {
-        settings: { ...defaultState().settings, ...(parsed.settings || {}) },
+        settings,
         nextSeq: parsed.nextSeq || cards.length + 1,
         cards
       };
@@ -273,7 +277,7 @@
   }
 
   function normalizeIsoDate(val) {
-    if (!val) return '2026-01-31';
+    if (!val) return '2027-01-31';
     const str = String(val).trim();
     if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return str;
     if (/^\d{4}\/\d{2}\/\d{2}$/.test(str)) return str.replace(/\//g, '-');
@@ -284,7 +288,7 @@
       const day = String(d.getDate()).padStart(2, '0');
       return `${y}-${m}-${day}`;
     }
-    return '2026-01-31';
+    return '2027-01-31';
   }
 
   function formatExpiryDisplay(val) {
@@ -1181,7 +1185,7 @@
   window.saveSettings = function (e) {
     e.preventDefault();
     state.settings.orgName = document.getElementById('set-org-name').value.trim() || 'Galapitiyagama Sanasa Samithiya';
-    state.settings.expiryDate = document.getElementById('set-expiry-date').value || '2026-01-31';
+    state.settings.expiryDate = document.getElementById('set-expiry-date').value || '2027-01-31';
     state.settings.cardTitle = document.getElementById('set-card-title').value.trim() || 'New Year Discount Card';
     saveState();
     if (syncUrl) {

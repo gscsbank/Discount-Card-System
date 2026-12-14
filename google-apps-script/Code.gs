@@ -56,7 +56,7 @@ function readSettings(ss) {
   const settings = {
     orgName: 'Galapitiyagama Sanasa Samithiya',
     cardTitle: 'New Year Discount Card',
-    expiryDate: '2026-01-31',
+    expiryDate: '2027-01-31',
     nextSeq: 1
   };
   if (lastRow < 2) return settings;
