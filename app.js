@@ -120,6 +120,9 @@
       if (data.settings) {
         state.settings = { ...state.settings, ...data.settings };
         state.settings.expiryDate = normalizeIsoDate(state.settings.expiryDate);
+        if (state.settings.expiryDate === '2026-01-31') {
+          state.settings.expiryDate = '2027-01-31';
+        }
       }
       if (data.nextSeq) {
         state.nextSeq = Math.max(state.nextSeq, Number(data.nextSeq));
